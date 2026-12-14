@@ -6,26 +6,26 @@ touch "$DIR"/rewritefrom
 # a DMARC header that'd get in the way of normal processing:
 
 sendfrom '"My Name 1" <test1@domain.example>'
-grephdr From: "\"My Name 1 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 1 \\(test1@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: '"My Name 1" <test1@domain.example>'
 
 sendfrom '"My Name 2" test2@domain.example'
-grephdr From: "\"My Name 2 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 2 \\(test2@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: '"My Name 2" test2@domain.example'
 
 sendfrom 'My Name 3 <test3@domain.example>'
-grephdr From: "\"My Name 3 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 3 \\(test3@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'My Name 3 <test3@domain.example>'
 
 sendfrom 'test4@domain.example (My Name 4)'
-grephdr From: "\"My Name 4 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 4 \\(test4@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 grephdr Reply-To: 'test4@domain.example \(My Name 4\)'
 
 sendfrom 'test5@domain.example'
-grephdr From: "\"test5.domain.example via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"test5@domain.example via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'test5@domain.example'
 
@@ -35,17 +35,17 @@ rm -f "$DIR"/rewritefrom
 # rewritefrom enabled:
 
 sendfrom 'test6@yahoo.com'
-grephdr From: "\"test6.yahoo.com via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"test6@yahoo.com via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'test6@yahoo.com'
 
 sendfrom '"My Name 7" <test7@yahoo.com>'
-grephdr From: "\"My Name 7 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 7 \\(test7@yahoo.com\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: '"My Name 7" <test7@yahoo.com>'
 
 sendfrom 'My Name 8 <test8@yahoo.com>'
-grephdr From: "\"My Name 8 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 8 \\(test8@yahoo.com\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'My Name 8 <test8@yahoo.com>'
 
@@ -58,7 +58,7 @@ dmarckeep() {
 }
 dmarcrewrite() {
   sendfrom "My Name 9 <$1>"
-  grephdr From: "\"My Name 9 via ${LIST}\" <${LIST}@${HOST}>$"
+  grephdr From: "\"My Name 9 \\($1\\) via ${LIST}\" <${LIST}@${HOST}>$"
   singlehdr Reply-To:
   grephdr Reply-To: "My Name 9 <$1>"
 }
@@ -72,19 +72,19 @@ dmarcrewrite test9@ezmlm-no-such-domain.gov	# np=reject, though sp=none
 touch "$DIR"/rewritefrom
 
 sendfrom 'My Name 11 <test11@domain.example>' 'Reply To 11 <reply11@domain.example>'
-grephdr From: "\"My Name 11 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 11 \\(test11@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'Reply To 11 <reply11@domain.example>'
 
 sendfrom test12@domain.examplee test12@domain.examplee
-grephdr From: "\"test12.domain.examplee via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"test12@domain.examplee via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'test12@domain.examplee'
 
 touch "$DIR"/replytolist
 
 sendfrom '"My Name 13" <test13@domain.example>'
-grephdr From: "\"My Name 13 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Name 13 \\(test13@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: "<${LIST}@${HOST}>"
 singlehdr Cc:
@@ -101,7 +101,7 @@ EOF
 ${EZBIN}/ezmlm-send "$DIR" <"$TMP" >"$ERR" 2>&1 || \
     fatal "failed to produce post"
 unfoldhdrs
-grephdr From: "\"test14.domain.example via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"test14@domain.example via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: "<${LIST}@${HOST}>"
 singlehdr Cc:
@@ -119,7 +119,7 @@ EOF
 ${EZBIN}/ezmlm-send "$DIR" <"$TMP" >"$ERR" 2>&1 || \
     fatal "failed to produce post"
 unfoldhdrs
-grephdr From: "\"My Test 15 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Test 15 \\(test15@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: "<${LIST}@${HOST}>"
 singlehdr Cc:
@@ -140,7 +140,7 @@ EOF
 ${EZBIN}/ezmlm-send "$DIR" <"$TMP" >"$ERR" 2>&1 || \
     fatal "failed to produce post"
 unfoldhdrs
-grephdr From: "\"My Test 16 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Test 16 \\(test16@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: "List for responses 16 <test16listreply@domain.example>"
 singlehdr Cc:
@@ -161,13 +161,82 @@ EOF
 ${EZBIN}/ezmlm-send "$DIR" <"$TMP" >"$ERR" 2>&1 || \
     fatal "failed to produce post"
 unfoldhdrs
-grephdr From: "\"My Test 17 via ${LIST}\" <${LIST}@${HOST}>$"
+grephdr From: "\"My Test 17 \\(test17@domain.example\\) via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: "List for responses 17 <test17listreply@domain.example>"
 singlehdr Cc:
 grephdr Cc: 'My Test 17 ReplyTo <test17mailreply@domain.example>, "Carbon Copy 17" <cc17@domain.example>, My Test 17 <test17@domain.example>'
 
 rm -f "$DIR"/replyto
+
+# Names that cannot be a plain quoted-string must be rfc2047-encoded again.
+# GMX and web.de reject raw 8-bit in From: with "554 ... c=r0710".
+# checkencfrom charset expected-name: decode From: and check its form.
+checkencfrom() {
+  # no line of From: may exceed 76 characters
+  ! sed -n '/^From:/,/@/p' "$QQHDR" | grep -E '^.{77}' \
+    || fatal "From: line over 76 characters"
+  unfoldhdrs
+  encfrom=$(sed -n 's/^From: //p' "$QQHDR")
+  # only encoded-words of the given charset, then the list address
+  printf '%s\n' "$encfrom" | LC_ALL=C grep -E \
+    "^(=\?$1\?B\?[A-Za-z0-9+/]+=*\?= )+<${LIST}@${HOST}>\$" >/dev/null \
+    || fatal "From: is not properly encoded: $encfrom"
+  for word in $encfrom; do
+    case "$word" in
+    =\?*)
+      [ ${#word} -le 70 ] || fatal "encoded-word is too long: $word"
+      word=${word#=\?*\?B\?}
+      printf '%s' "${word%\?=}" | base64 -d
+      # each utf-8 word must hold whole characters
+      [ "$1" != UTF-8 ] || printf '%s' "${word%\?=}" | base64 -d | \
+	iconv -f UTF-8 -t UTF-8 >/dev/null || fatal "split character: $encfrom"
+      ;;
+    esac
+  done >"${TMP}name"
+  printf '%s' "$2" | cmp -s - "${TMP}name" \
+    || fatal "From: decodes to the wrong name: $(cat "${TMP}name")"
+  singlehdr From:
+}
+
+sendfrom '=?UTF-8?Q?Matthias_B=C3=BCnger?= <test21@domain.example>'
+checkencfrom UTF-8 "$(printf 'Matthias B\303\274nger (test21@domain.example) via %s' "$LIST")"
+singlehdr Reply-To:
+
+sendfrom '=?UTF-8?B?VGFtw6FzIENzZXJ2ZW7DoWs=?= <test22@domain.example>'
+checkencfrom UTF-8 "$(printf 'Tam\303\241s Cserven\303\241k (test22@domain.example) via %s' "$LIST")"
+
+# the author's charset is kept
+sendfrom '=?iso-8859-1?Q?Herv=E9?= Boutemy <test23@domain.example>'
+checkencfrom iso-8859-1 "$(printf 'Herv\351 Boutemy (test23@domain.example) via %s' "$LIST")"
+
+# raw 8-bit from the author is taken to be utf-8
+sendfrom "$(printf '"R\303\251da" <test24@domain.example>')"
+checkencfrom utf-8 "$(printf 'R\303\251da (test24@domain.example) via %s' "$LIST")"
+
+# long names are split, on character boundaries (3 bytes each, odd offset)
+long='=E6=97=A5=E6=9C=AC=E8=AA=9E=E6=97=A5=E6=9C=AC=E8=AA=9E'
+sendfrom "=?UTF-8?Q?x$long?= =?UTF-8?Q?$long$long?= <test25@domain.example>"
+nihongo='\346\227\245\346\234\254\350\252\236'
+checkencfrom UTF-8 \
+  "$(printf "x$nihongo$nihongo$nihongo$nihongo$nihongo$nihongo (test25@domain.example) via %s" "$LIST")"
+
+# an encoded newline must not start a new header
+sendfrom '=?UTF-8?Q?Evil=0AX-Injected:_yes?= <test26@domain.example>'
+checkencfrom UTF-8 "Evil X-Injected: yes (test26@domain.example) via ${LIST}"
+! grep -i '^X-Injected' "$QQHDR" >/dev/null || fatal "header injection"
+
+# bare quotes are encoded, ones that are already escaped are left alone
+sendfrom '=?UTF-8?Q?Jo_=22J=22_Doe?= <test27@domain.example>'
+checkencfrom UTF-8 "Jo \"J\" Doe (test27@domain.example) via ${LIST}"
+sendfrom '"Jo \"J\" Doe" <test28@domain.example>'
+grep -F "From: \"Jo \\\"J\\\" Doe (test28@domain.example) via ${LIST}\" <${LIST}@${HOST}>" "$QQHDR" \
+  >/dev/null || fatal "escaped quotes were changed"
+
+# an address used as the name is not repeated
+sendfrom '"test29@domain.example" <test29@domain.example>'
+grephdr From: "\"test29@domain.example via ${LIST}\" <${LIST}@${HOST}>$"
+
 rm -f "$DIR"/rewritefrom
 
 echo OK

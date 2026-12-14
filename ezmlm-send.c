@@ -335,6 +335,97 @@ static void set_replyto_or_add_cc(stralloc address)
     if (!stralloc_copyb(&replyto,address.s,address.len)) die_nomem();
 }
 
+/* True if s can go between double quotes in a header as it stands: printable
+ * ascii, with any '"' or '\\' already part of a quoted-pair. */
+static int is_quotable(const char *s,unsigned int n)
+{
+  while (n--) {
+    unsigned char ch = *s++;
+    if (ch == '\\') {
+      if (!n--) return 0;
+      ch = *s++;
+    } else if (ch == '"')
+      return 0;
+    if (ch < 32 || ch > 126) return 0;
+  }
+  return 1;
+}
+
+/* Find the charset of the first rfc2047 encoded-word in raw. Falls back to
+ * utf-8 for unencoded 8-bit input. */
+static void encoded_charset(stralloc *out,const stralloc *raw)
+{
+  unsigned int i,j;
+
+  for (i = 0; i + 2 < raw->len; ++i) {
+    if (raw->s[i] != '=' || raw->s[i+1] != '?') continue;
+    for (j = i += 2; j < raw->len; ++j) {
+      char ch = raw->s[j];
+      if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+	    (ch >= '0' && ch <= '9') || ch == '-' || ch == '_'))
+	break;
+    }
+    /* '*' starts an rfc2231 language tag, which we drop */
+    if (j > i && j - i <= 30 && j < raw->len &&
+	(raw->s[j] == '?' || raw->s[j] == '*')) {
+      if (!stralloc_copyb(out,raw->s+i,j-i)) die_nomem();
+      return;
+    }
+  }
+  if (!stralloc_copys(out,"utf-8")) die_nomem();
+}
+
+/* Append name to out as a display-name. author_name() has undone any rfc2047
+ * encoding, so the result may hold 8-bit or control characters, or bare
+ * quotes. Those make From: invalid (GMX and web.de reject it with "554 ...
+ * c=r0710"), and a decoded newline would start a new header. Encode again
+ * unless a plain quoted-string will do. */
+static void cat_display_name(stralloc *out,stralloc *name,const stralloc *raw)
+{
+  static stralloc cs = {0};
+  static stralloc enc = {0};
+  unsigned int i,n,max;
+  int utf8;
+
+  if (is_quotable(name->s,name->len)) {
+    if (!stralloc_append(out,'"')) die_nomem();
+    if (!stralloc_cat(out,name)) die_nomem();
+    if (!stralloc_append(out,'"')) die_nomem();
+    return;
+  }
+
+  encoded_charset(&cs,raw);
+  utf8 = cs.len == 5 && case_startb(cs.s,cs.len,"utf-8");
+  for (i = 0; i < name->len; ++i)
+    if (name->s[i] == '\n' || name->s[i] == '\r') name->s[i] = ' ';
+
+  /* Lines holding encoded-words are limited to 76 characters: allow for
+   * "From: " and "=?" cs "?B?" "?=". */
+  max = (76 - 6 - 7 - cs.len) / 4 * 3;
+  for (i = 0; i < name->len; i += n) {
+    n = name->len - i;
+    if (n > max) {
+      n = max;
+      /* ponytail: only utf-8 is split on character boundaries. Other
+       * multibyte charsets can garble a name longer than max bytes. */
+      if (utf8) {
+	while (n && (name->s[i+n] & 0xc0) == 0x80) --n;
+	if (!n) n = max;
+      }
+    }
+    if (i && !stralloc_cats(out,"\n ")) die_nomem();
+    if (!stralloc_cats(out,"=?")) die_nomem();
+    if (!stralloc_cat(out,&cs)) die_nomem();
+    if (!stralloc_cats(out,"?B?")) die_nomem();
+    encodeB("",0,&enc,1);
+    encodeB(name->s+i,n,&enc,2);
+    if (!stralloc_catb(out,enc.s,enc.len-1)) die_nomem();	/* no '\n' */
+    if (!stralloc_cats(out,"?=")) die_nomem();
+  }
+  if (!stralloc_append(out,'\n')) die_nomem();	/* address goes on its own line */
+  encodeB("",0,&enc,1);		/* the body encoder expects a clean state */
+}
+
 /* Would DMARC stop receivers from accepting this From: unchanged? */
 static int must_rewrite(const stralloc *addr)
 {
@@ -357,6 +448,7 @@ static int must_rewrite(const stralloc *addr)
 static void rewrite_from()
 {
   static stralloc addr = {0};
+  unsigned int i;
 
   if (!stralloc_copyb(&line,"",0)) die_nomem();
 
@@ -365,14 +457,28 @@ static void rewrite_from()
     author_addr(&addr,lines.s,lines.len);
     if (flagrewritefrom || must_rewrite(&addr)) {
       author_name(&author,lines.s,lines.len);
+      if (addr.len) {	/* "Name (user@host)", or "user@host" if no name */
+	if (!stralloc_copy(&dummy,&addr)) die_nomem();
+	for (i = 0; i < dummy.len; ++i)	/* as author_name() does */
+	  if (dummy.s[i] == '@') dummy.s[i] = '.';
+	if (!author.len || (author.len == dummy.len &&
+	    !byte_diff(author.s,author.len,dummy.s))) {
+	  if (!stralloc_copy(&author,&addr)) die_nomem();
+	} else {
+	  if (!stralloc_cats(&author," (")) die_nomem();
+	  if (!stralloc_cat(&author,&addr)) die_nomem();
+	  if (!stralloc_append(&author,')')) die_nomem();
+	}
+      }
       if (!stralloc_0(&author)) die_nomem();
       if (!stralloc_copy(&dummy,&outlocal)) die_nomem();
       if (!stralloc_0(&dummy)) die_nomem();
 
-      if (!stralloc_copys(&line,"From: \"")) die_nomem();
-      if (!stralloc_cats(&line,MSG2(AUTHOR_VIA_LIST,author.s,dummy.s)))
+      if (!stralloc_copys(&qline,MSG2(AUTHOR_VIA_LIST,author.s,dummy.s)))
 	die_nomem();
-      if (!stralloc_cats(&line,"\" <")) die_nomem();
+      if (!stralloc_copys(&line,"From: ")) die_nomem();
+      cat_display_name(&line,&qline,&lines);
+      if (!stralloc_cats(&line," <")) die_nomem();
       if (!stralloc_cat(&line,&outlocal)) die_nomem();
       if (!stralloc_cats(&line,"@")) die_nomem();
       if (!stralloc_cat(&line,&outhost)) die_nomem();

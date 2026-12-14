@@ -108,9 +108,11 @@ header and replaces it with the following:
 
 .RS
 .EX
-From: "Real Name via listname" <listname@hostname>
+From: "Real Name (user@example.org) via listname" <listname@hostname>
 .EE
 .RE
+
+A name that is not plain ASCII is encoded as in RFC 2047.
 
 .B ezmlm-send
 also does this for a message if DMARC asks receivers to
