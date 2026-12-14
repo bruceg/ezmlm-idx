@@ -112,17 +112,28 @@ From: "Real Name via listname" <listname@hostname>
 .EE
 .RE
 
-If the DMARC record for the address in the From: header contains a
-.B reject
-policy,
 .B ezmlm-send
-enables
-.B rewritefrom
-for this message.
+also does this for a message if DMARC asks receivers to
+.B reject
+or
+.B quarantine
+mail from the address in its
+.B From:
+header. The policy is
+.B p=
+from the domain's own DMARC record. A domain without one uses the nearest
+parent domain that has a record:
+.B np=
+if the sender's domain does not exist, otherwise
+.BR sp= ,
+otherwise
+.BR p= .
 
 If
 .B replytolist
-is enabled as above, the original
+or
+.I dir\fB/replyto
+is in effect, the original
 .B From:
 header is added to the list as a
 .B Cc:

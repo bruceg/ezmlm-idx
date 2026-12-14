@@ -1,4 +1,5 @@
 #include "byte.h"
+#include "case.h"
 #include "die.h"
 #include "dmarc.h"
 #include "dns.h"
@@ -56,19 +57,55 @@ int dmarc_get(const stralloc *rec,const char *key,stralloc *out)
   return 0;
 }
 
-int dmarc_p_reject_or_quarantine(const char *domain)
+/* The policies that make receivers reject or junk mail we relay as-is. */
+static int is_enforcing(const stralloc *v)
 {
-  static stralloc data;
+  return (v->len == 6 && !case_diffb(v->s,6,"reject"))
+    || (v->len == 10 && !case_diffb(v->s,10,"quarantine"));
+}
+
+/* RFC 9091: np= is for names without A, AAAA or MX. AAAA is not checked. */
+static int domain_exists(const char *domain)
+{
+  static stralloc name = {0};
+  static stralloc out = {0};
+
+  if (!stralloc_copys(&name,domain)) die_nomem();
+  if (dns_mx(&out,&name) < 0) return -1;
+  if (out.len) return 1;
+  if (dns_ip4(&out,&name) < 0) return -1;
+  return out.len != 0;
+}
+
+/* Does DMARC ask receivers to reject or quarantine failing mail From: this
+ * domain? Returns 1 or 0, or -1 if DNS failed. A domain's own record is
+ * judged by p=. Without one it inherits from a parent: np= if the domain
+ * does not exist, else sp=, else p=. pct= and t= are ignored, so a partly
+ * enforced policy counts as enforced.
+ * ponytail: the nearest parent record wins, so no public suffix list is
+ * needed. It differs from the RFCs only if several parents have records. */
+int dmarc_enforced(const char *domain)
+{
+  static stralloc rec = {0};
+  static stralloc val = {0};
+  const char *d = domain;
+  int tries;
   int r;
 
-  r = dmarc_fetch(&data,domain);
-  if (r <= 0)
-    return r;
-  if (!dmarc_get(&data,"p",&data))
-    return 0;
-  if (data.len == 6 && byte_equal(data.s,6,"reject"))
-    return 1;
-  if (data.len == 10 && byte_equal(data.s,10,"quarantine"))
-    return 1;
+  for (tries = 0; tries < 8 && *d; ++tries) {
+    if ((r = dmarc_fetch(&rec,d)) < 0) return -1;
+    if (r) {
+      if (d != domain) {
+	if (dmarc_get(&rec,"np",&val)) {
+	  if ((r = domain_exists(domain)) < 0) return -1;
+	  if (!r) return is_enforcing(&val);
+	}
+	if (dmarc_get(&rec,"sp",&val)) return is_enforcing(&val);
+      }
+      return dmarc_get(&rec,"p",&val) && is_enforcing(&val);
+    }
+    d += str_chr(d,'.');
+    if (*d) ++d;
+  }
   return 0;
 }

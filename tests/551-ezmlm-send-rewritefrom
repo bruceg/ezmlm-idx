@@ -49,13 +49,25 @@ grephdr From: "\"My Name 8 via ${LIST}\" <${LIST}@${HOST}>$"
 singlehdr Reply-To:
 grephdr Reply-To: 'My Name 8 <test8@yahoo.com>'
 
-# github.com has a p=quarantine policy, so implicitly gets
-# rewritefrom enabled:
-
-sendfrom 'test6@github.com'
-grephdr From: "\"test6.github.com via ${LIST}\" <${LIST}@${HOST}>$"
-singlehdr Reply-To:
-grephdr Reply-To: 'test6@github.com'
+# No rewritefrom file: the DMARC policy decides. These use live DNS records.
+# dmarckeep/dmarcrewrite address
+dmarckeep() {
+  sendfrom "My Name 9 <$1>"
+  grephdr From: "My Name 9 <$1>"
+  ! grep -i '^Reply-To:' "$QQHDR" >/dev/null || fatal "$1: added Reply-To"
+}
+dmarcrewrite() {
+  sendfrom "My Name 9 <$1>"
+  grephdr From: "\"My Name 9 via ${LIST}\" <${LIST}@${HOST}>$"
+  singlehdr Reply-To:
+  grephdr Reply-To: "My Name 9 <$1>"
+}
+dmarckeep test9@domain.example		# no record
+dmarckeep test9@gmail.com		# p=none; sp= is not for gmail.com itself
+dmarcrewrite test9@web.de		# p=quarantine
+dmarcrewrite test9@ezmlm-test.gmail.com	# inherits sp=quarantine
+dmarcrewrite test9@a.b.yahoo.com	# inherits p=reject, there is no sp=
+dmarcrewrite test9@ezmlm-no-such-domain.gov	# np=reject, though sp=none
 
 touch "$DIR"/rewritefrom
 

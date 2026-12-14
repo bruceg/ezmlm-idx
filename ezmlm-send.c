@@ -335,47 +335,54 @@ static void set_replyto_or_add_cc(stralloc address)
     if (!stralloc_copyb(&replyto,address.s,address.len)) die_nomem();
 }
 
+/* Would DMARC stop receivers from accepting this From: unchanged? */
+static int must_rewrite(const stralloc *addr)
+{
+  static stralloc domain = {0};
+  unsigned int at;
+  int r;
+
+  at = byte_rchr(addr->s,addr->len,'@');
+  if (at + 1 >= addr->len) return 1;	/* no usable address */
+  if (!stralloc_copyb(&domain,addr->s + at + 1,addr->len - at - 1))
+    die_nomem();
+  if (!stralloc_0(&domain)) die_nomem();
+  r = dmarc_enforced(domain.s);
+  if (r < 0) die_dns(domain.s);
+  return r;
+}
+
+/* Write From:, Reply-To: and Cc:. From: becomes the list address if
+ * dir/rewritefrom exists or the author's DMARC policy requires it. */
 static void rewrite_from()
 {
-  unsigned int at;
-  int rq;
+  static stralloc addr = {0};
 
   if (!stralloc_copyb(&line,"",0)) die_nomem();
 
-  /* If not unconditionally rewriting headers, turn it on for this
-   * message if DMARC would prevent us from sending as-is. */
-  if (!flagrewritefrom) {
+  if (from.len) {
     concatHDR(from.s,from.len,&lines);
-    author_addr(&author,lines.s,lines.len);
-    at = byte_rchr(author.s,author.len,'@');
-    if (++at >= author.len)
-      return;
-    if (!stralloc_copyb(&dummy,author.s + at,author.len - at)) die_nomem();
-    if (!stralloc_0(&dummy)) die_nomem();
-    rq = dmarc_p_reject_or_quarantine(dummy.s);
-    if (rq < 0) die_dns(dummy.s);
-    flagrewritefrom = rq;
-  }
+    author_addr(&addr,lines.s,lines.len);
+    if (flagrewritefrom || must_rewrite(&addr)) {
+      author_name(&author,lines.s,lines.len);
+      if (!stralloc_0(&author)) die_nomem();
+      if (!stralloc_copy(&dummy,&outlocal)) die_nomem();
+      if (!stralloc_0(&dummy)) die_nomem();
 
-  if (flagrewritefrom) {
-    concatHDR(from.s,from.len,&lines);
-    author_name(&author,lines.s,lines.len);
-    stralloc_0(&author);
-    stralloc_copy(&dummy,&outlocal);
-    stralloc_0(&dummy);
+      if (!stralloc_copys(&line,"From: \"")) die_nomem();
+      if (!stralloc_cats(&line,MSG2(AUTHOR_VIA_LIST,author.s,dummy.s)))
+	die_nomem();
+      if (!stralloc_cats(&line,"\" <")) die_nomem();
+      if (!stralloc_cat(&line,&outlocal)) die_nomem();
+      if (!stralloc_cats(&line,"@")) die_nomem();
+      if (!stralloc_cat(&line,&outhost)) die_nomem();
+      if (!stralloc_cats(&line,">\n")) die_nomem();
 
-    if (!stralloc_copyb(&line,"From: \"",7)) die_nomem();
-    if (!stralloc_cats(&line,MSG2(AUTHOR_VIA_LIST,author.s,dummy.s))) die_nomem();
-    if (!stralloc_catb(&line,"\" <",3)) die_nomem();
-    if (!stralloc_catb(&line,outlocal.s,outlocal.len)) die_nomem();
-    if (!stralloc_catb(&line,"@",1)) die_nomem();
-    if (!stralloc_catb(&line,outhost.s,outhost.len)) die_nomem();
-    if (!stralloc_catb(&line,">\n",2)) die_nomem();
-
-    set_replyto_or_add_cc(from);
-  } else {
-    if (!stralloc_copyb(&line,"From:",5)) die_nomem();
-    if (!stralloc_catb(&line,from.s,from.len)) die_nomem();
+      set_replyto_or_add_cc(from);
+    } else {
+      if (!stralloc_copys(&line,"From:")) die_nomem();
+      if (!stralloc_cat(&line,&from)) die_nomem();
+    }
   }
 
   if (replyto.s) {
