@@ -160,9 +160,10 @@ void author_addr(stralloc *out,const char *s,unsigned int l)
     ++cplt;
   else if (cpat) {
     /* backup strategy, we found an @, grab everything from before and after. */
-    for (cplt = cpat - 1; cplt > cp && (*cplt != ' ' && *cplt != '\t'); --cplt)
+    for (cplt = cpat; cplt > s && cplt[-1] != ' ' && cplt[-1] != '\t'; --cplt)
       ;
-    for (cpgt = cpat + 1; cpgt < cplast && (*cpgt != ' ' && *cpgt != '\t'); ++cpgt)
+    for (cpgt = cpat + 1; cpgt < cplast &&
+	(*cpgt != ' ' && *cpgt != '\t' && *cpgt != '\n'); ++cpgt)
       ;
   }
   else
