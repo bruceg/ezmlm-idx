@@ -6,7 +6,7 @@
 #include "idx.h"
 
 	/* Characters and translation as per rfc2047. */
-static const char char64table[128] = {
+static const signed char char64table[128] = {
     -1,-1,-1,-1, -1,-1,-1,-1, -1,-1,-1,-1, -1,-1,-1,-1,
     -1,-1,-1,-1, -1,-1,-1,-1, -1,-1,-1,-1, -1,-1,-1,-1,
     -1,-1,-1,-1, -1,-1,-1,-1, -1,-1,-1,62, -1,-1,-1,63,
@@ -26,7 +26,7 @@ void decodeB(const char *cpfrom,unsigned int n,stralloc *outdata)
   uint32 hold32;
   char holdch[4] = "???";
   int i,j;
-  char c;	/* needs to be signed */
+  signed char c;	/* plain char is unsigned on arm */
   const char *cp;
   const char *cpnext;
 
