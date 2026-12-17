@@ -137,6 +137,15 @@ ${EZBIN}/ezmlm-get "$DIR" < "$TMP" >/dev/null 2>&1 || \
 msgexists || \
 	fatal "dig3 from command line wasn't delivered"
 checkenv dig3 "$LIST-digest-return-.*@$HOST-@\\[\\]" "$DIG@$HOST" "$MAN@$HOST"
+# Each message in a MIME digest needs a blank line between header and body
+awk '
+  /^Content-Type: message\/rfc822/ { state = 1; next }
+  state == 1 && /^$/ { state = 2; next }
+  state == 2 && /^$/ { state = 0; good++; next }
+  state == 2 && !/^[^ \t:]+:/ && !/^[ \t]/ { bad = 1; exit }
+  END { exit (bad || !good) }
+' "$QQMSG" || \
+	fatal "no blank line between header and body in MIME digest"
 
 qqclean
 grep "^4:" "${DIR}/digissue" >/dev/null 2>&1 || \

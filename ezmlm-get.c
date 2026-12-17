@@ -395,6 +395,8 @@ void copymsg(int fd,char format)
           if (flaginheader) {
             if (line.len == 1) {
               flaginheader = 0;
+              qmail_put(&qq,line.s,line.len);		/* separator */
+	      msgsize += line.len;
             } else {
               if (constmap(&digheadersmap,line.s,
 			   byte_chr(line.s,line.len,':'))) {
