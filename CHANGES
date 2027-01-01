@@ -14,6 +14,9 @@ ezmlm-idx-7.2.2.asf2, unreleased
 
 - Fixed base64 header decoding on platforms with unsigned char.
 
+- Fixed ezmlm-gate to moderate messages, rather than post them, when the
+  -q programs exit 0 and no subscriber lists are given.
+
 ezmlm-idx-7.2.2.asf1, 2026-08-24
 ================================
 
