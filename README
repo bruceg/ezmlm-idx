@@ -12,6 +12,14 @@ comes with NO WARRANTY.
 
 *** ASF INFRA FORKED COPY FOR INTERNAL USE ONLY ***
 
+This is the copy that ASF Infra maintains and runs. It is based on
+ezmlm-idx 7.2.2 from https://github.com/bruceg/ezmlm-idx, which is no
+longer actively developed. Work happens on the "main" branch. Versions
+are tagged 7.2.2.asf1, 7.2.2.asf2 and so on; these are internal builds,
+not ASF releases. Tags must never be moved, because Puppet installs from
+them. Do not put a hyphen in the version: ezmlm-make compares whatever
+follows the last one with the version in ezmlmrc.
+
 This software originated from ezmlm-0.53, written by Dan J. Bernstein,
 which has now been placed into the public domain.
 

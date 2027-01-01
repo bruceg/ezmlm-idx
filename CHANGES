@@ -1,3 +1,35 @@
+ezmlm-idx-7.2.2.asf2, unreleased
+================================
+
+- Fixed missing blank line between the headers and body of messages in
+  MIME digests (INFRA-23675). Broken since 7.2.0.
+
+- Changed ezmlm-send to honour inherited DMARC policies (sp= and np=)
+  when deciding to rewrite From:.
+
+- Changed the rewritten From: to include the author's address, and fixed
+  it to RFC 2047-encode names that need it.
+
+- Fixed parsing of author addresses without angle brackets.
+
+- Fixed base64 header decoding on platforms with unsigned char.
+
+ezmlm-idx-7.2.2.asf1, 2026-08-24
+================================
+
+First ASF Infra version: 7.2.2 plus the changes below. This is commit
+79cff1e, where VERSION still says 7.2.2.
+
+- Changed ezmlm-send to rewrite From: for "quarantine" DMARC policies as
+  well as "reject".
+
+- Added replyto feature to ezmlm-send, and fixed duplicate Reply-To: and
+  Cc: headers.
+
+- Fixed compilation on recent compilers.
+
+- Changed ezmlm-test to exit 1 on errors, and run it on GitHub Actions.
+
 ezmlm-idx-7.2.2, 2014-05-14
 ===========================
 
